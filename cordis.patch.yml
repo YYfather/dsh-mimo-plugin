@@ -1,7 +1,7 @@
 # @maimu/dsh-mimo-plugin bundle patch.
 #
 # Applied over the dsh-web-app layer. Contributes ONE host row:
-# the plugin that registers the 8 MiMo tools (ctx.tools), the usage-rules
+# the plugin that registers the 9 MiMo tools (ctx.tools), optional voice input, the usage-rules
 # prompt section (ctx.systemPrompt), and the same-origin config routes
 # (GET /mimo-config/status, POST /mimo-config/save) the browser half uses.
 # The browser half loads through the `dsh.client` manifest in package.json.

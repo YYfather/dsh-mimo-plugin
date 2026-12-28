@@ -32,8 +32,23 @@ dsh plugin --profile desktop add "file:E:/studywork/DSHwork/plugins/mimo/dsh-mim
 | API Key | 保存在 `~/.dsh/mimo-config.json`（仅本机）；也可用环境变量 `XIAOMI_API_KEY` |
 | 接入方式 | 下拉即填 Base URL：**按量付费** `api.xiaomimimo.com/v1`（`sk-`）／**Token Plan** 中国 `token-plan-cn`、新加坡 `-sgp`、欧洲 `-ams`（`tp-` / `ttp-`）。地址与 Key 前缀必须匹配，混用直接 401 |
 | 模型名 | 搜索 / 视觉·音频·视频 / ASR / TTS / 音色设计 / 音色克隆，各自可改 |
-| 默认输出目录 | 留空 = profile 的默认目录；调用时传 `output_dir` 可逐次覆盖（相对路径以工作区为基准） |
+| 默认输出目录 | 留空 = 当前会话工作目录下的 `MiMo-Generate`；可用 `output_dir` 逐次覆盖 |
 | 获取模型列表 | 用当前 Key 调 `GET {base}/models`，核对账号可用模型 |
+
+## DSH 麦克风与凭据复用
+
+启用 DSH 官方「语音输入」后，可在识别来源中选择 **MiMo ASR**（`mimo-v2.5-asr`）。插件只注册来源，不改默认选择。没有语音服务时，9 个 Agent 工具仍可用。若旧插件已占用同一 ID，先安装本插件，再停用旧插件；支持 `speechToText.follow` 的宿主会自动接管。`mimo_list_models` 末尾显示识别器状态（`external` 表示由其他插件提供，`ready` 表示本插件已就绪，不代表网络或额度检查通过）。
+
+麦克风输入与 `mimo_transcribe_audio` 共用接入地址、密钥和 ASR 模型。麦克风录音会发往所选云端，支持 `auto` / `zh` / `en`，限 16 kHz 单声道 PCM16 WAV、120 秒、4 MiB；不自动重试。长录音请用文件转写工具。
+
+显式保存的密钥优先，其次是官方端点下的 `XIAOMI_API_KEY` 环境变量。两者都没有时，插件按以下顺序读取 DSH 凭据引用（没有凭据服务时读取同名环境变量）：
+
+- 按量付费：`XIAOMI_API_KEY`
+- Token Plan 中国、新加坡、欧洲：`XIAOMI_TOKEN_PLAN_CN_API_KEY`、`XIAOMI_TOKEN_PLAN_SGP_API_KEY`、`XIAOMI_TOKEN_PLAN_AMS_API_KEY`
+
+已指定 Base URL 时只查对应引用；未指定则使用首个有效引用及其官方端点。引用值不会写入插件配置，也不会随临时模型列表查询发往其他地址。使用 Token Plan 引用时，多模态和搜索默认分别使用 `mimo-v2.6-flash` 和 `mimo-v2.6-pro`，已有模型设置优先。
+
+工具通过宿主文件系统和 ffmpeg 处理本地媒体。相对路径以调用会话的工作目录为准；受限文件模式下拒绝本地媒体读写，可传入受支持的远程 URL 或 data URL 进行识别。
 
 ## 工具
 
@@ -88,13 +103,15 @@ dsh plugin --profile desktop add "file:E:/studywork/DSHwork/plugins/mimo/dsh-mim
 ## 自检
 
 ```sh
+node test/manifest.mjs         # 发布清单及资源检查
+node --test test/voice-input.mjs  # 离线契约测试（Node 22.15+，安装开发依赖或指定 DSH_INSTALL_DIR）
 node test/smoke.mjs            # 注册面 / 配置路由 / 模型列表 / TTS / ASR / 音色设计 / 克隆
 node test/smoke.mjs --offline  # 只验注册面与路由，不调 chat/completions
 node test/smoke.mjs --media    # 额外跑图片/音频理解（更费 token）
 node test/long.mjs             # 长文本分段拼接 + 长音频切块转写（用小阈值跑全链路）
 ```
 
-测试用真实 `~/.dsh/mimo-config.json` 的 Key；产物写到 `$MIMO_TEST_WORKSPACE/MiMo-Fork-Test`。测试脚本不随 npm 包发布（`files` 未包含 `test`）。
+`smoke.mjs` 和 `long.mjs` 使用真实 Key；即使 `smoke.mjs --offline` 也会请求模型列表。请设置独立的 `MIMO_TEST_WORKSPACE`，测试会清理其下的 `MiMo-Fork-Test`。测试脚本不随 npm 包发布。
 
 ## 目录结构
 
@@ -102,6 +119,7 @@ node test/long.mjs             # 长文本分段拼接 + 长音频切块转写�
 package.json          DSH bundle 清单（dsh.bundle.patch / dsh.client / exports / files）
 cordis.patch.yml      插入 host 行的补丁
 lib/index.js          host：注册 9 个工具、3 条配置路由、注入使用规则
+lib/voice-input.js    可选：DSH 麦克风识别器及其生命周期
 lib/client.js         浏览器端：设置 → MiMo 页面
 locale/en.json        meta.title / meta.description / meta.detail（英文）
 locale/zh.json        同上（中文）

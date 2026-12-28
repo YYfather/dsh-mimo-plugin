@@ -14,6 +14,7 @@
   },
   "files": [
     "lib/index.js",
+    "lib/voice-input.js",
     "lib/client.js",
     "cordis.patch.yml",
     "locale/*.json",
@@ -59,6 +60,17 @@
     "voice-cloning"
   ],
   "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/dsh-experimental-speech-to-text": ">=0.0.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-experimental-speech-to-text": { "optional": true }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4",
+    "@deepseek-ai/dsh-experimental-speech-to-text": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1"
+  },
   "engines": {
     "node": ">=20"
   }
